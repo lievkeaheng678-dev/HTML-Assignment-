@@ -50,7 +50,7 @@ document.querySelectorAll(".nav-links a").forEach((a) => a.addEventListener("cli
 function renderAuthArea() {
   const u = currentUser();
   $("#authArea").innerHTML = u
-    ? `<span class="user-chip">Hi, ${esc(u.name.split(" ")[0])} <button class="btn btn-small" id="logoutBtn">Log out</button></span>`
+    ? `<span class="user-chip">Hi, ${esc(u.name.split(" ")[0])}${u.type ? " (" + esc(u.type) + ")" : ""} <button class="btn btn-small" id="logoutBtn">Log out</button></span>`
     : `<button class="btn btn-small" id="loginBtn">Log in / Sign up</button>`;
   $("#heroJoin").hidden = !!u;
   $("#bookingCount").textContent = myBookings().length;
@@ -91,16 +91,19 @@ $("#authForm").addEventListener("submit", (e) => {
 
   if (!/^\S+@\S+\.\S+$/.test(email)) return err("Enter a valid email like name@example.com.");
   if (pass.length < 6) return err("Password needs at least 6 characters.");
+  const type = $("#userType").value;
+  if (!type) return err("Select a type: Admin, User or Moderator.");
 
   if (authMode === "signup") {
     if (name.length < 2) return err("Enter your full name.");
     if (users.some((u) => u.email === email)) return err("This email already has an account. Try logging in.");
-    users.push({ name, email, pass }); // demo only: real sites never store plain passwords
+    users.push({ name, email, pass, type }); // demo only: real sites never store plain passwords
     save("sr_users", users);
     toast("Account created. Welcome, " + name.split(" ")[0] + "!");
   } else {
     const u = users.find((x) => x.email === email && x.pass === pass);
     if (!u) return err("Email or password is wrong. Check both and try again.");
+    if (u.type !== type) return err("This account is not a " + type + ". Select the type you signed up with.");
     toast("Logged in. Welcome back, " + u.name.split(" ")[0] + "!");
   }
   session = email; save("sr_session", session);
